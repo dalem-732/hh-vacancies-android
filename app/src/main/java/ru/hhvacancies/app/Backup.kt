@@ -87,7 +87,7 @@ object Backup {
 
     fun summary(s: BackupState): String = buildString {
         if (s.fromPythonConfig) append("Файл config.json Python-скрипта.\n")
-        append("Регион: ${s.config.cityName} (ID ${s.config.areaId})")
+        append(if (s.config.areaId.isEmpty()) "Регион: не выбран (только удалёнка)" else "Регион: ${s.config.cityName} (ID ${s.config.areaId})")
         append(if (s.config.includeRemote) " + удалёнка\n" else "\n")
         append("Свежесть: ${s.config.days} дн., страниц: ${s.config.maxPages}\n")
         append("Разделы (${s.config.sections.size}): ${s.config.sections.joinToString(", ") { it.name }}\n")

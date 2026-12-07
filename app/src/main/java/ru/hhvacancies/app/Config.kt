@@ -22,13 +22,13 @@ data class AppConfig(
     val days: Int = 3,
     val maxPages: Int = 3,
     val delaySeconds: Double = 3.0,
-    val areaId: String = "2",
-    val cityName: String = "Санкт-Петербург",
+    val areaId: String = "",
+    val cityName: String = "",
     val includeRemote: Boolean = true,
-    val excludedEmployers: List<String> = DEFAULT_EXCLUDED_EMPLOYERS,
+    val excludedEmployers: List<String> = emptyList(),
     val includeTitleWords: List<String> = emptyList(),
-    val excludeTitleWords: List<String> = DEFAULT_EXCLUDE_TITLE_WORDS,
-    val sections: List<Section> = DEFAULT_SECTIONS,
+    val excludeTitleWords: List<String> = emptyList(),
+    val sections: List<Section> = emptyList(),
 ) {
     /** withApp=false — строго формат config.json Python-скрипта (с output_files, без preset). */
     fun toJson(withApp: Boolean = true): JSONObject = JSONObject().apply {
@@ -59,9 +59,9 @@ data class AppConfig(
         require(days in 1..365, "дней: целое 1–365")
         require(maxPages in 1..5, "страниц: целое 1–5")
         require(delaySeconds in 3.0..3600.0, "пауза: число 3–3600 секунд")
-        require(areaId.isNotEmpty() && areaId.all { it.isDigit() } && areaId.toLong() > 0, "ID региона: положительное число")
-        require(cityName.isNotBlank(), "город: непустая строка")
-        require(sections.isNotEmpty(), "нужен хотя бы один раздел")
+        require(areaId.isEmpty() || (areaId.all { it.isDigit() } && areaId.length <= 9 && areaId.toLong() > 0), "ID региона: положительное число или пусто")
+        require(areaId.isEmpty() || cityName.isNotBlank(), "укажите название города для выбранного региона")
+        require(areaId.isNotEmpty() || includeRemote, "выберите регион или включите удалёнку")
         require(sections.size <= 30, "не больше 30 разделов")
         sections.forEach { s ->
             require(s.name.isNotBlank(), "пустое имя раздела")
@@ -115,48 +115,13 @@ val EXPERIENCE_NAMES = linkedMapOf(
     "moreThan6" to "Более 6 лет",
 )
 
-val DEFAULT_EXCLUDED_EMPLOYERS = listOf(
-    "алабуг", "сбер", "sber", "т банк", "тбанк", "тинькофф", "t bank", "tbank", "tinkoff",
-    "мтс банк", "мтсбанк", "втб", "vtb", "альфа банк", "альфабанк", "alfa bank", "alfabank",
-    "газпромбанк", "газпром банк", "gazprombank", "россельхоз", "рсхб", "домклик", "domclick",
-    "псб", "промсвязьбанк",
-)
 
-val DEFAULT_SECTIONS = listOf(
-    Section(
-        "Разработка", "development",
-        listOf(
-            "frontend OR фронтенд OR backend OR бэкенд OR fullstack OR фулстек",
-            "Python OR React OR JavaScript OR TypeScript OR Node.js",
-            "программист",
-        ),
-        listOf("noExperience", "between1And3"), preset = "dev",
-    ),
-    Section(
-        "Вайбкодинг и AI", "ai",
-        listOf(
-            "\"vibe coder\" OR вайбкодер OR вайбкодинг OR low-code OR no-code",
-            "\"AI developer\" OR \"AI engineer\" OR \"prompt engineer\" OR \"промпт инженер\"",
-            "n8n OR \"Make.com\" OR \"Make\" OR \"ИИ разработчик\" OR \"разработчик ИИ\"",
-        ),
-        listOf("noExperience", "between1And3"), preset = "ai",
-    ),
-    Section(
-        "DevOps, SRE и администрирование", "admin",
-        listOf(
-            "DevOps OR SRE OR Docker OR Kubernetes OR \"CI/CD\" OR Linux",
-            "\"системный администратор\" OR сисадмин OR эникейщик OR \"сетевой инженер\"",
-            "\"помощник системного администратора\" OR \"младший системный администратор\"",
-            "\"монтажник слаботочных\" OR \"монтажник СКС\" OR \"техник ЦОД\"",
-            "\"оператор ЧПУ\" OR \"наладчик ЧПУ\" OR \"оператор станков\" OR \"наладчик станков\"",
-            "\"техник терминалов\" OR \"техник банкоматов\" OR \"сервисный инженер\" OR \"техник касс\"",
-        ),
-        listOf("noExperience"), preset = "devops",
-    ),
-)
 
-/** Слова-исключения по умолчанию. 1С — кириллицей и латиницей (в названиях встречаются оба написания). */
-val DEFAULT_EXCLUDE_TITLE_WORDS = listOf("c", "c++", "с++", "c/c++", "си", "1С", "1C")
+
+/** Поиск настроен: есть хотя бы один раздел. Свежая установка начинает с пустых настроек. */
+val AppConfig.isConfigured: Boolean get() = sections.isNotEmpty()
+
+const val NOT_CONFIGURED = "Поиск не настроен: откройте «Настройки» и добавьте хотя бы один раздел (тип вакансий), при желании — регион и исключения."
 
 /** Миграция v1.3: добавить исключение 1С/1C в сохранённые настройки, если его там нет. */
 fun AppConfig.withOneCExcluded(): AppConfig {
